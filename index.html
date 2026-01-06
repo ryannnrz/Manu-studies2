@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Manu Studies</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #6d28d9;
+            --primary-glow: #7c3aed;
+            --primary-light: #a78bfa;
+            --primary-soft: #f5f3ff;
+            --bg: #f8fafc;
+            --white: #ffffff;
+            --text-main: #1e1b4b;
+            --text-sub: #64748b;
+            --success: #10b981;
+            --fail: #f43f5e;
+            --warning: #f59e0b;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+            --welcome-bg: #f3effa;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text-main); overflow-x: hidden; line-height: 1.6; }
+
+        /* Animações de Transição e Entrada */
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(30px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        @keyframes pulseGlow { 
+            0% { box-shadow: 0 0 0 0 rgba(109, 40, 217, 0.5); transform: scale(1); } 
+            50% { box-shadow: 0 0 30px 10px rgba(109, 40, 217, 0.3); transform: scale(1.02); } 
+            100% { box-shadow: 0 0 0 0 rgba(109, 40, 217, 0); transform: scale(1); } 
+        }
+
+        .animate-page { animation: slideInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        /* Destaque da Rotina Ultra-Glow */
+        .current-task { 
+            border: 3px solid var(--primary) !important; 
+            animation: pulseGlow 2.5s infinite ease-in-out !important; 
+            background: var(--primary-soft) !important; 
+            position: relative;
+            transform: scale(1.02);
+            z-index: 5;
+        }
+        .current-task::after {
+            content: "✨ AGORA ✨";
+            position: absolute;
+            right: 15px;
+            top: -12px;
+            background: var(--primary);
+            color: white;
+            font-size: 0.65rem;
+            font-weight: 900;
+            padding: 5px 12px;
+            border-radius: 20px;
+            box-shadow: 0 4px 10px rgba(109, 40, 217, 0.4);
+        }
+
+        #welcomeScreen { 
+            position: fixed; inset: 0; background: var(--welcome-bg); z-index: 10000; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--primary);
+            transition: all 0.8s cubic-bezier(0.85, 0, 0.15, 1);
+        }
+
+        header { 
+            background: var(--white); height: 100px; display: flex; align-items: center; 
+            justify-content: space-between; padding: 0 25px; box-shadow: 0 2px 20px rgba(0,0,0,0.04); 
+            position: sticky; top: 0; z-index: 999;
+        }
+
+        .nav-scroller { 
+            background: var(--white); overflow-x: auto; display: flex; 
+            padding: 15px 20px; gap: 10px; scrollbar-width: none;
+            border-bottom: 1px solid #edf2f7; -webkit-overflow-scrolling: touch;
+        }
+        .nav-btn { 
+            padding: 12px 22px; border-radius: 18px; border: none; background: #f1f5f9; 
+            font-weight: 700; color: var(--text-sub); white-space: nowrap; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .nav-btn:active { transform: scale(0.9); }
+        .nav-btn.active { background: var(--primary); color: white; box-shadow: 0 8px 15px rgba(109, 40, 217, 0.25); }
+
+        .container { display: none; padding: 25px 20px 140px; max-width: 600px; margin: 0 auto; }
+        .container.active { display: block; animation: slideInUp 0.5s ease; }
+
+        .card { background: var(--white); padding: 22px; border-radius: 28px; margin-bottom: 18px; box-shadow: var(--shadow); transition: 0.3s; border: 1px solid transparent; }
+        .card:hover { transform: translateY(-3px); border-color: var(--primary-soft); }
+        
+        /* Flashcards Styling */
+        .deck-item { display: flex; justify-content: space-between; align-items: center; padding: 20px; background: white; border-radius: 22px; margin-bottom: 12px; border: 1px solid #f1f5f9; cursor: pointer; transition: 0.3s; }
+        .deck-item:hover { border-color: var(--primary-light); background: var(--primary-soft); transform: translateX(5px); }
+        .flashcard { background: white; padding: 22px; border-radius: 25px; border-left: 8px solid var(--primary); margin-bottom: 15px; box-shadow: var(--shadow); position: relative; }
+
+        .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 20px; animation: fadeIn 0.3s ease; }
+        .modal-content { background: white; padding: 30px; border-radius: 35px; width: 100%; max-width: 500px; max-height: 85vh; overflow-y: auto; position: relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+
+        .streak-card { text-align: center; padding: 60px 20px; background: linear-gradient(135deg, #6d28d9, #4c1d95); color: white; border-radius: 35px; box-shadow: 0 20px 40px rgba(109, 40, 217, 0.3); }
+
+        /* Heatmap */
+        .heatmap { display: flex; flex-wrap: wrap-reverse; flex-direction: row-reverse; gap: 6px; margin-top: 20px; }
+        .dot { width: calc(100% / 7 - 6px); aspect-ratio: 1; background: #e2e8f0; border-radius: 8px; transition: 0.3s; }
+        .dot.completed { background: var(--primary); transform: scale(1.1); }
+
+        input, textarea, select { width: 100%; padding: 18px; border-radius: 18px; border: 2px solid #f1f5f9; margin-top: 10px; font-weight: 600; outline: none; transition: 0.3s; }
+        input:focus { border-color: var(--primary-light); background: var(--primary-soft); }
+        .btn-full { width: 100%; padding: 20px; border-radius: 22px; border: none; background: var(--primary); color: white; font-weight: 800; margin-top: 15px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .btn-full:hover { filter: brightness(1.1); transform: translateY(-2px); }
+
+        .action-btn { border: none; padding: 12px; border-radius: 14px; cursor: pointer; transition: 0.2s; font-size: 1.1rem; }
+        .edit-btn { background: #fef9c3; color: #a16207; }
+        .trash-btn { background: #fee2e2; color: #ef4444; }
+        .action-btn:active { transform: scale(0.9); }
+
+        .data-protect { text-align: center; font-size: 0.7rem; color: var(--text-sub); margin-top: 40px; padding: 20px; opacity: 0.8; }
+        
+        .undo-btn { 
+            background: rgba(255,255,255,0.2); 
+            border: 1px solid rgba(255,255,255,0.3); 
+            color: white; 
+            padding: 10px 20px; 
+            border-radius: 15px; 
+            font-size: 0.8rem; 
+            font-weight: 700; 
+            margin-top: 20px; 
+            cursor: pointer; 
+            display: none; 
+            align-items: center; 
+            gap: 8px;
+            transition: 0.3s;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .undo-btn:hover { background: rgba(255,255,255,0.3); }
+    </style>
+</head>
+<body>
+
+    <!-- Tela de Entrada Animada -->
+    <div id="welcomeScreen">
+        <img src="https://upload.wikimedia.org/wikipedia/en/5/53/Snoopy_Peanuts.png" width="160" style="filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1))">
+        <h1 style="font-size: 3.2rem; font-weight: 900; margin-top: 20px; letter-spacing: -1px;">Manu Studies</h1>
+        <p style="font-weight: 700; opacity: 0.7; font-size: 1.1rem;">Bem-vinda de volta, Manu! ✨</p>
+        <button class="btn-ready" onclick="exitWelcome()" style="background:var(--primary); color:white; border:none; padding:22px 70px; border-radius:50px; font-weight:800; margin-top:35px; cursor:pointer; box-shadow: 0 15px 30px rgba(109, 40, 217, 0.4);">VAMOS ESTUDAR 🚀</button>
+    </div>
+
+    <header>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="width:60px; height:60px; border-radius:50%; overflow:hidden; border:3px solid var(--primary-soft); box-shadow: var(--shadow);">
+                <img id="userImg" src="" style="width:100%; height:100%; object-fit:cover;">
+            </div>
+            <div>
+                <p id="userNameDisplay" style="font-weight: 900; font-size: 1.2rem;"></p>
+                <p id="statusMsg" style="font-size: 0.75rem; color: var(--primary); font-weight: 800; display: flex; align-items: center; gap: 5px;">PREMIUM</p>
+            </div>
+        </div>
+        <div id="topClock" style="font-weight:900; background:var(--primary-soft); padding:10px 15px; border-radius:15px; color:var(--primary); font-size: 1.1rem; border: 1px solid var(--primary-light);">00:00</div>
+    </header>
+
+    <div class="nav-scroller">
+        <button class="nav-btn active" onclick="nav('rotina', this)">📅 Rotina</button>
+        <button class="nav-btn" onclick="nav('progresso', this)">🔥 Foco</button>
+        <button class="nav-btn" onclick="nav('cards', this)">🧠 Cards</button>
+        <button class="nav-btn" onclick="nav('acertos', this)">📊 Acertos</button>
+        <button class="nav-btn" onclick="nav('config', this)">⚙️ Ajustes</button>
+    </div>
+
+    <!-- Container Rotina -->
+    <div id="rotina" class="container active">
+        <div id="routineContainer"></div>
+    </div>
+
+    <!-- Container Progresso -->
+    <div id="progresso" class="container">
+        <div class="card streak-card animate-page">
+            <p style="font-weight: 800; font-size: 0.9rem; letter-spacing: 2px;">OFENSIVA ATUAL 🔥</p>
+            <h2 id="streakVal" style="font-size: 6rem; font-weight: 900; text-shadow: 0 10px 20px rgba(0,0,0,0.2);">0</h2>
+            <button class="btn-full" style="background:white; color:var(--primary);" onclick="openRegister()">🎯 REGISTRAR HOJE</button>
+            
+            <button id="btnUndo" class="undo-btn" onclick="undoAction()">
+                <span>↩️</span> Desfazer última ofensiva
+            </button>
+        </div>
+        <div class="card animate-page" style="margin-top:20px;">
+            <p style="font-weight:800; margin-bottom:15px; color:var(--text-sub); display:flex; align-items:center; gap:8px;">🗓️ MAPA DE DEDICAÇÃO</p>
+            <div id="heatmap" class="heatmap"></div>
+        </div>
+    </div>
+
+    <!-- Container Cards (Flashcards) -->
+    <div id="cards" class="container">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px;" class="animate-page">
+            <button class="btn-full" onclick="openModalMat()">📂 Nova Pasta</button>
+            <button class="btn-full" style="background:var(--success);" onclick="openModalCard()">📝 Novo Card</button>
+        </div>
+        <div id="deckList" class="animate-page"></div>
+    </div>
+
+    <!-- Container Acertos -->
+    <div id="acertos" class="container">
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; margin-bottom:25px;" class="animate-page">
+            <div class="card" style="text-align:center; padding:15px;"><small>TOTAL 📝</small><h3 id="statTQ">0</h3></div>
+            <div class="card" style="text-align:center; padding:15px;"><small>META 🎯</small><h3 id="statPerc" style="color:var(--success)">0%</h3></div>
+            <div class="card" style="text-align:center; padding:15px;"><small>ERROS ❌</small><h3 id="statTE" style="color:var(--fail)">0</h3></div>
+        </div>
+        <div id="detailedStats" class="animate-page"></div>
+    </div>
+
+    <!-- Container Config -->
+    <div id="config" class="container">
+        <div class="card animate-page">
+            <h3 style="margin-bottom:20px;">🎨 Personalizar Perfil</h3>
+            <button class="btn-full" onclick="changeName()" style="background:#f1f5f9; color:var(--text-main);">✏️ Mudar Meu Nome</button>
+            <button class="btn-full" onclick="document.getElementById('fileInput').click()" style="background:#f1f5f9; color:var(--text-main);">📸 Trocar Minha Foto</button>
+            <input type="file" id="fileInput" hidden onchange="uploadPhoto(event)">
+        </div>
+
+        <div class="data-protect">
+            <p>🛡️ <b>Dados Protegidos Localmente:</b></p>
+            <p>Suas informações são salvas apenas no seu dispositivo. Mesmo que você saia ou feche o site, seu progresso e cards estarão aqui quando voltar. 🔄</p>
+        </div>
+    </div>
+
+    <!-- Modal Universal -->
+    <div id="mainModal" class="modal">
+        <div class="modal-content">
+            <button onclick="closeModal()" style="position:absolute; top:20px; right:20px; border:none; background:#f1f5f9; width:40px; height:40px; border-radius:50%; font-size:1.2rem; cursor:pointer;">×</button>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DADOS INTEGRADA ---
+        let db = JSON.parse(localStorage.getItem('rian_studies_v18')) || {
+            userName: "Ryan",
+            userPhoto: "https://img.freepik.com/vetores-premium/nuvem-branca-fofa-no-estilo-desenho-animado-isolado-no-fundo-azul_651110-38.jpg",
+            streak: 0,
+            logs: [],
+            stats: {},
+            decks: ["🧬 Biologia", "🌍 Geografia", "📐 Matemática", "🧪 Química", "📚 Português"],
+            cards: [],
+            undoStack: null
+        };
+
+        const config = {
+            days: ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"],
+            mats: [
+                ["Simulado"], ["Redação", "Português"], ["Matemática", "Física"], 
+                ["Biologia", "Química"], ["História", "Geografia"], ["Sociologia", "Inglês"], ["Revisão"]
+            ],
+            hours: [
+                { start: "07:00", end: "08:00", task: "Café e Preparo ☕", h: 7 },
+                { start: "08:00", end: "09:00", task: "Teoria I 🧠", h: 8 },
+                { start: "09:00", end: "10:00", task: "Teoria II 📚", h: 9 },
+                { start: "10:00", end: "11:00", task: "Exercícios I ✍️", h: 10 },
+                { start: "11:00", end: "12:00", task: "Exercícios II 📝", h: 11 },
+                { start: "12:00", end: "13:00", task: "Almoço Real 🍱", h: 12 },
+                { start: "13:00", end: "14:00", task: "Revisão Leve ⚡", h: 13 },
+                { start: "14:00", end: "15:00", task: "Prática I 🚀", h: 14 },
+                { start: "15:00", end: "16:00", task: "Prática II 🎯", h: 15 },
+                { start: "16:00", end: "17:00", task: "Simulados ⏱️", h: 16 },
+                { start: "17:00", end: "18:00", task: "Organização 📂", h: 17 },
+                { start: "18:00", end: "19:00", task: "Finalização 🌙", h: 18 }
+            ]
+        };
+
+        function save() {
+            localStorage.setItem('rian_studies_v18', JSON.stringify(db));
+            document.getElementById('userNameDisplay').innerText = db.userName;
+            document.getElementById('userImg').src = db.userPhoto;
+            document.getElementById('streakVal').innerText = db.streak;
+            // Estilizando o botão de desfazer como botão real
+            const btnUndo = document.getElementById('btnUndo');
+            btnUndo.style.display = db.undoStack ? 'flex' : 'none';
+        }
+
+        // --- NAVEGAÇÃO COM ANIMAÇÃO ---
+        function nav(id, btn) {
+            document.querySelectorAll('.container').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            
+            const target = document.getElementById(id);
+            target.classList.add('active');
+            btn.classList.add('active');
+
+            if(id === 'rotina') renderRoutine();
+            if(id === 'progresso') renderHeatmap();
+            if(id === 'cards') renderDecks();
+            if(id === 'acertos') renderStats();
+        }
+
+        function renderRoutine() {
+            const now = new Date();
+            const curDay = now.getDay();
+            const curHour = now.getHours();
+            let html = "";
+
+            config.days.forEach((day, dIdx) => {
+                const isToday = dIdx === curDay;
+                html += `<div class="section-title animate-page" style="font-size:1.6rem; font-weight:900; margin: 35px 0 15px; color:${isToday ? 'var(--primary)' : '#cbd5e1'}">
+                    ${isToday ? '📍 ' : '🗓️ '}${day.toUpperCase()}
+                </div>`;
+
+                config.hours.forEach(item => {
+                    const isNow = isToday && curHour === item.h;
+                    // Ajuste horizontal do horário (Lado a Lado)
+                    html += `
+                        <div class="card ${isNow ? 'current-task' : ''} animate-page" style="display:flex; align-items:center; gap:15px; opacity:${isToday ? 1 : 0.5}">
+                            <div style="font-weight:900; color:var(--primary); font-size:0.85rem; min-width:110px; background:var(--primary-soft); padding:8px 12px; border-radius:12px; text-align:center;">
+                                ${item.start} - ${item.end}
+                            </div>
+                            <div style="font-weight:700; font-size:1rem; flex:1;">${item.task}</div>
+                        </div>
+                    `;
+                });
+            });
+            document.getElementById('routineContainer').innerHTML = html;
+        }
+
+        // --- FLASHCARDS (EDIT & DELETE) ---
+        function renderDecks() {
+            let html = "";
+            db.decks.forEach((deck, idx) => {
+                const count = db.cards.filter(c => c.deck === deck).length;
+                html += `
+                    <div class="deck-item" onclick="openDeck('${deck}')">
+                        <div>
+                            <p style="font-weight:800; font-size:1.15rem;">${deck}</p>
+                            <small style="color:var(--text-sub)">${count} cards criados</small>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                             <button class="action-btn edit-btn" onclick="editDeck(event, ${idx})">✏️</button>
+                             <button class="action-btn trash-btn" onclick="deleteDeck(event, ${idx})">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('deckList').innerHTML = html || "<p style='text-align:center; padding:20px;'>Crie uma pasta de estudos acima! 📁</p>";
+        }
+
+        function openDeck(name) {
+            const cards = db.cards.filter(c => c.deck === name);
+            let html = `<h2 style="margin-bottom:20px;">📂 ${name}</h2>`;
+            cards.forEach((c) => {
+                html += `
+                    <div class="flashcard animate-page">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                            <div>
+                                <p style="font-size:0.75rem; color:var(--primary); font-weight:800; letter-spacing:1px;">PERGUNTA ❓</p>
+                                <p style="font-weight:700; margin:5px 0 15px;">${c.q}</p>
+                                <p style="font-size:0.75rem; color:var(--success); font-weight:800; letter-spacing:1px;">RESPOSTA ✅</p>
+                                <p style="font-weight:600; color:var(--text-sub);">${c.a}</p>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:8px;">
+                                <button class="action-btn edit-btn" style="padding:8px;" onclick="editCard(${c.id})">✏️</button>
+                                <button class="action-btn trash-btn" style="padding:8px;" onclick="deleteCard(${c.id})">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            if(cards.length === 0) html += "<p style='text-align:center;'>Nenhum card nesta pasta ainda. ✨</p>";
+            showModal(html);
+        }
+
+        function editDeck(e, idx) {
+            e.stopPropagation();
+            const oldName = db.decks[idx];
+            const newName = prompt("Novo nome da pasta:", oldName);
+            if(newName && newName !== oldName) {
+                db.cards.forEach(c => { if(c.deck === oldName) c.deck = newName; });
+                db.decks[idx] = newName;
+                save(); renderDecks();
+            }
+        }
+
+        function editCard(id) {
+            const card = db.cards.find(c => c.id === id);
+            showModal(`
+                <h3>✏️ Editar Card</h3>
+                <textarea id="editQ" rows="3">${card.q}</textarea>
+                <textarea id="editA" rows="3">${card.a}</textarea>
+                <button class="btn-full" onclick="saveEditCard(${id})">ATUALIZAR CARD ✅</button>
+            `);
+        }
+
+        function saveEditCard(id) {
+            const card = db.cards.find(c => c.id === id);
+            card.q = document.getElementById('editQ').value;
+            card.a = document.getElementById('editA').value;
+            save(); closeModal(); renderDecks();
+        }
+
+        function deleteDeck(e, idx) {
+            e.stopPropagation();
+            if(confirm("Deseja apagar esta pasta e todos os cards dela? 🗑️")) {
+                const name = db.decks[idx];
+                db.cards = db.cards.filter(c => c.deck !== name);
+                db.decks.splice(idx, 1);
+                save(); renderDecks();
+            }
+        }
+
+        function deleteCard(id) {
+            if(confirm("Apagar este card? 🗑️")) {
+                db.cards = db.cards.filter(c => c.id !== id);
+                save(); renderDecks(); closeModal();
+            }
+        }
+
+        // --- SISTEMA DE REGISTRO ---
+        function openRegister() {
+            const today = new Date().toDateString();
+            if(db.logs.find(l => l.date === today)) return alert("O registro de hoje já foi feito! 🌟");
+            
+            showModal(`
+                <h2 style="text-align:center;">🎯 Como foi o foco?</h2>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:25px 0;">
+                    <button class="nav-btn" style="background:var(--primary); color:white; justify-content:center;" onclick="confirmReg('completed')">🔥 FOCO</button>
+                    <button class="nav-btn" style="background:var(--warning); color:white; justify-content:center;" onclick="confirmReg('descanso')">🧘 PAUSA</button>
+                    <button class="nav-btn" style="background:var(--fail); color:white; justify-content:center;" onclick="confirmReg('falha')">❌ OFF</button>
+                </div>
+                <div id="statsInputs" style="max-height: 200px; overflow-y: auto;"></div>
+            `);
+            
+            const currentMats = config.mats[new Date().getDay()];
+            let statsHtml = "<h4>Quanto você acertou hoje?</h4>";
+            currentMats.forEach(m => {
+                statsHtml += `<div style="margin-bottom:15px; background:#f8fafc; padding:10px; border-radius:15px;"><p style="font-weight:700;">${m}</p>
+                <div style="display:flex; gap:10px;"><input type="number" id="q_${m}" placeholder="Questões"> <input type="number" id="a_${m}" placeholder="Acertos"></div></div>`;
+            });
+            document.getElementById('statsInputs').innerHTML = statsHtml;
+        }
+
+        function confirmReg(type) {
+            db.undoStack = JSON.parse(JSON.stringify({ streak: db.streak, logs: db.logs, stats: db.stats }));
+            const today = new Date().toDateString();
+            
+            if(type === 'completed') {
+                const mats = config.mats[new Date().getDay()];
+                mats.forEach(m => {
+                    const qInput = document.getElementById(`q_${m}`);
+                    const aInput = document.getElementById(`a_${m}`);
+                    const q = parseInt(qInput ? qInput.value : 0) || 0;
+                    const a = parseInt(aInput ? aInput.value : 0) || 0;
+                    if(!db.stats[m]) db.stats[m] = {q:0, a:0};
+                    db.stats[m].q += q; db.stats[m].a += a;
+                });
+                db.streak++;
+                confetti({ particleCount: 250, spread: 100, origin: { y: 0.6 }, colors: ['#6d28d9', '#a78bfa', '#10b981', '#ffffff'] });
+            } else if(type === 'descanso') {
+                db.streak++;
+            } else {
+                db.streak = 0;
+            }
+
+            db.logs.push({ date: today, status: type });
+            save(); closeModal(); renderHeatmap();
+        }
+
+        function undoAction() {
+            if(!db.undoStack) return;
+            if(confirm("Deseja desfazer o último registro? ↩️")) {
+                db.streak = db.undoStack.streak;
+                db.logs = db.undoStack.logs;
+                db.stats = db.undoStack.stats;
+                db.undoStack = null;
+                save(); renderHeatmap();
+            }
+        }
+
+        function renderHeatmap() {
+            const h = document.getElementById('heatmap');
+            h.innerHTML = "";
+            for(let i=0; i<365; i++) {
+                const d = new Date(); d.setDate(d.getDate()-i);
+                const log = db.logs.find(l => l.date === d.toDateString());
+                let cls = '';
+                if(log) cls = log.status === 'completed' ? 'completed' : (log.status === 'descanso' ? 'rest' : 'fail');
+                h.innerHTML += `<div class="dot ${cls}"></div>`;
+            }
+        }
+
+        function renderStats() {
+            let tQ=0, tA=0, html="";
+            for(let m in db.stats) {
+                const s = db.stats[m]; tQ+=s.q; tA+=s.a;
+                const p = s.q > 0 ? Math.round((s.a/s.q)*100) : 0;
+                html += `<div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+                    <div><b>${m}</b><br><small style="color:var(--text-sub)">${s.a} de ${s.q} questões</small></div> 
+                    <span style="font-weight:900; color:var(--primary); background:var(--primary-soft); padding:5px 10px; border-radius:10px;">${p}%</span>
+                </div>`;
+            }
+            document.getElementById('statTQ').innerText = tQ;
+            document.getElementById('statTE').innerText = tQ - tA;
+            document.getElementById('statPerc').innerText = (tQ > 0 ? Math.round((tA/tQ)*100) : 0) + "%";
+            document.getElementById('detailedStats').innerHTML = html;
+        }
+
+        // --- UTILITÁRIOS ---
+        function showModal(content) { const m = document.getElementById('mainModal'); m.style.display = 'flex'; document.getElementById('modalBody').innerHTML = content; }
+        function closeModal() { document.getElementById('mainModal').style.display = 'none'; }
+        function exitWelcome() { 
+            const ws = document.getElementById('welcomeScreen');
+            ws.style.transform = "scale(1.2) translateY(-100%)";
+            ws.style.opacity = "0";
+            setTimeout(() => ws.style.display = 'none', 800);
+        }
+        function changeName() { const n = prompt("Como quer ser chamado(a)?", db.userName); if(n) { db.userName = n; save(); } }
+        function uploadPhoto(event) {
+            const reader = new FileReader();
+            reader.onload = (e) => { db.userPhoto = e.target.result; save(); };
+            reader.readAsDataURL(event.target.files[0]);
+        }
+
+        function openModalMat() {
+            showModal(`
+                <h3>📂 Nova Pasta de Estudo</h3>
+                <input type="text" id="newMatName" placeholder="Ex: 🧬 Biologia Geral">
+                <button class="btn-full" onclick="addMat()">CRIAR AGORA ✨</button>
+            `);
+        }
+        function addMat() {
+            const name = document.getElementById('newMatName').value;
+            if(name) { db.decks.push(name); save(); renderDecks(); closeModal(); }
+        }
+        function openModalCard() {
+            let options = db.decks.map(d => `<option value="${d}">${d}</option>`).join('');
+            showModal(`
+                <h3>📝 Criar Novo Flashcard</h3>
+                <p style="font-size:0.8rem; color:var(--text-sub)">Escolha a pasta:</p>
+                <select id="cardDeck">${options}</select>
+                <textarea id="cardQ" placeholder="Pergunta (Ex: O que é Mitocôndria?)" rows="3"></textarea>
+                <textarea id="cardA" placeholder="Resposta (Ex: Organela responsável pela energia)" rows="3"></textarea>
+                <button class="btn-full" onclick="addCard()">SALVAR NOVO CARD 💾</button>
+            `);
+        }
+        function addCard() {
+            const deck = document.getElementById('cardDeck').value;
+            const q = document.getElementById('cardQ').value;
+            const a = document.getElementById('cardA').value;
+            if(q && a) {
+                db.cards.push({ id: Date.now(), deck, q, a });
+                save(); renderDecks(); closeModal();
+            }
+        }
+
+        window.onload = () => {
+            save(); 
+            renderRoutine();
+            setInterval(() => {
+                const d = new Date();
+                document.getElementById('topClock').innerText = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                if(d.getMinutes() === 0 && d.getSeconds() === 0) renderRoutine();
+            }, 1000);
+        };
+    </script>
+</body>
+</html>
